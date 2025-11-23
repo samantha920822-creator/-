@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>敏捷思維導入教學行政研討會報名表</title>
+    <!-- 引入 Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* 設定中文字體為 Noto Sans TC，英文/數字使用 Inter */
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #f7fafc; /* 淺灰色背景 */
+        }
+        /* 主色調：清新淡雅的淺藍綠 */
+        .color-primary { color: #059669; } /* 祖母綠 */
+        .bg-primary { background-color: #f0fdf4; } /* 極淺的淡綠色 */
+        .bg-secondary { background-color: #d1fae5; } /* 稍亮的綠色 */
+        .border-primary { border-color: #34d399; } /* 翠綠色 */
+        .btn-primary {
+            background-color: #059669;
+            transition: background-color 0.3s, transform 0.1s;
+        }
+        .btn-primary:hover {
+            background-color: #047857;
+        }
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+        /* 表單元素焦點樣式 */
+        input:focus, textarea:focus, select:focus {
+            border-color: #059669; /* 焦點時邊框變成主色 */
+            box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.2);
+            outline: none;
+        }
+        .required-label::after {
+            content: ' *';
+            color: #ef4444; /* 紅色星號 */
+        }
+        .loading-spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #fff;
+            border-radius: 50%;
+            width: 1.5rem;
+            height: 1.5rem;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Modal 樣式：使用 Tailwind CSS 類別控制過渡動畫 */
+        .modal-overlay {
+            transition: opacity 0.3s ease-out;
+        }
+        .modal-content {
+            transition: transform 0.3s ease-out, opacity 0.3s ease-out;
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#059669', // 主色
+                        'secondary': '#f0fdf4', // 輔助背景色
+                    }
+                }
+            }
+        }
+
+        // <<<<<<<<<<<<<<< 步驟三：已更新為您的 Apps Script 部署後的 URL >>>>>>>>>>>>>
+        const APP_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxC92JNfbT_sZlY7jz2dnzmSCYfvuep6lKjkoPt59dk8oV6FbhBPZNVsVJJO33X0vBhLA/exec'; 
+
+        // 顯示成功彈窗
+        function showSuccessModal() {
+            const modal = document.getElementById('success-modal');
+            const modalContent = document.getElementById('modal-content');
+
+            // 顯示遮罩並設定初始透明度/縮放
+            modal.classList.remove('hidden');
+            // 觸發過渡動畫
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modalContent.classList.remove('scale-95', 'opacity-0');
+                modalContent.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        // 關閉成功彈窗
+        function closeModal() {
+            const modal = document.getElementById('success-modal');
+            const modalContent = document.getElementById('modal-content');
+            
+            // 觸發過渡動畫
+            modal.classList.add('opacity-0');
+            modalContent.classList.remove('scale-100', 'opacity-100');
+            modalContent.classList.add('scale-95', 'opacity-0');
+
+            // 過渡動畫完成後隱藏元素
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        // 表單提交邏輯，將資料發送到 Apps Script
+        async function handleSubmit(event) {
+            event.preventDefault();
+            
+            const form = event.target;
+            const name = form.name.value.trim();
+            const email = form.email.value.trim();
+            const title = form.title.value;
+            
+            const messageBox = document.getElementById('message-box');
+            const submitButton = document.getElementById('submit-button');
+            const buttonContent = document.getElementById('button-content');
+            
+            // 簡單的必填欄位驗證
+            if (!name || !email || title === '-- 請選擇您的職稱 --') {
+                messageBox.textContent = '請填寫所有必填欄位 (姓名、電子郵件、職稱)。';
+                messageBox.className = 'p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg mb-4';
+                messageBox.classList.remove('hidden');
+                return;
+            }
+
+            // 鎖定按鈕並顯示載入中
+            submitButton.disabled = true;
+            buttonContent.innerHTML = '<div class="loading-spinner"></div><span class="ml-2">提交中...</span>';
+            messageBox.classList.add('hidden'); // 隱藏舊訊息
+            
+            // 建立 FormData 物件，用於發送 POST 請求
+            const formData = new FormData(form);
+            
+            try {
+                const response = await fetch(APP_SCRIPT_URL, {
+                    method: 'POST',
+                    body: formData // Apps Script 會自動解析 FormData
+                });
+                
+                // 檢查 HTTP 狀態碼
+                if (!response.ok) {
+                    throw new Error(`HTTP 錯誤: ${response.status}`);
+                }
+
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    // 提交成功: 顯示彈窗並清空表單
+                    messageBox.classList.add('hidden'); 
+                    form.reset();
+                    showSuccessModal();
+                } else {
+                    // Apps Script 回傳失敗訊息
+                    throw new Error(result.message || 'Apps Script 處理失敗。');
+                }
+
+            } catch (error) {
+                // 提交或解析過程中發生錯誤
+                console.error('報名提交失敗:', error);
+                messageBox.textContent = `報名提交失敗，請稍後再試。錯誤訊息：${error.message}`;
+                messageBox.className = 'p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg mb-4';
+            } finally {
+                // 無論成功或失敗，都要解除鎖定並恢復按鈕狀態
+                submitButton.disabled = false;
+                buttonContent.innerHTML = '<svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>確認報名';
+                messageBox.classList.remove('hidden');
+            }
+        }
+
+        // 處理動畫效果：讓元素緩慢出現
+        document.addEventListener('DOMContentLoaded', () => {
+            const sections = document.querySelectorAll('.fade-in-section');
+            sections.forEach(section => {
+                setTimeout(() => {
+                    section.classList.remove('opacity-0', 'translate-y-4');
+                    section.classList.add('opacity-100', 'translate-y-0');
+                }, 100); // 稍微延遲一下讓效果更明顯
+            });
+        });
+    </script>
+</head>
+<body class="min-h-screen">
+    <div class="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
+        
+        <!-- 標題區塊 -->
+        <header class="bg-primary p-6 rounded-t-xl shadow-lg fade-in-section opacity-0 translate-y-4 transition-all duration-700 ease-out">
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-white leading-tight">
+                敏捷思維導入教學行政
+            </h1>
+            <p class="mt-2 text-xl sm:text-2xl font-light text-green-100">
+                Hello World 2025 開發者大會心得分享暨實務研討會
+            </p>
+        </header>
+
+        <!-- 主要內容容器 -->
+        <main class="bg-white p-4 sm:p-8 rounded-b-xl shadow-xl space-y-8">
+
+            <!-- 活動資訊區塊 -->
+            <section class="bg-secondary p-6 rounded-lg border-l-4 border-primary fade-in-section opacity-0 translate-y-4 transition-all duration-700 ease-out delay-100">
+                <h2 class="text-2xl font-bold color-primary mb-3">活動資訊</h2>
+                <div class="space-y-2 text-gray-700">
+                    <p>
+                        <span class="font-semibold text-gray-800">目的：</span>  
+                        分享「敏捷開發 (Agile)」的核心精神，並共同探討如何將其應用於教學部的日常行政、專案管理 (如 QCC、OSCE 籌備) 中，以提升團隊效率與應變能力。
+                    </p>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 pt-2 border-t border-green-200 mt-3">
+                        <p><span class="font-semibold text-gray-800 block md:inline">日期：</span><span class="block md:inline">2025 年 10 月 31 日 (五)</span></p>
+                        <p><span class="font-semibold text-gray-800 block md:inline">時間：</span><span class="block md:inline">14:00 - 15:30 (共 1.5 小時)</span></p>
+                        <p class="col-span-2"><span class="font-semibold text-gray-800 block md:inline">地點：</span><span class="block md:inline">教學部會議室</span></p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 報名表單區塊 -->
+            <section class="fade-in-section opacity-0 translate-y-4 transition-all duration-700 ease-out delay-200">
+                <h2 class="text-3xl font-extrabold text-gray-800 mb-6 border-b-2 border-primary pb-2">線上報名</h2>
+
+                <!-- 訊息提示框 (用於錯誤提示) -->
+                <div id="message-box" class="hidden" role="alert"></div>
+
+                <form id="registration-form" onsubmit="handleSubmit(event)" class="space-y-6">
+                    
+                    <!-- 姓名 -->
+                    <div>
+                        <label for="name" class="block text-sm font-medium text-gray-700 required-label">姓名</label>
+                        <input type="text" name="name" id="name" required 
+                               class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-primary focus:border-primary">
+                    </div>
+
+                    <!-- 電子郵件 (Email) -->
+                    <div>
+                        <label for="email" class="block text-sm font-medium text-gray-700 required-label">電子郵件 (Email)</label>
+                        <input type="email" name="email" id="email" required 
+                               class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-primary focus:border-primary"
+                               placeholder="請輸入常用 Email 以利聯繫">
+                    </div>
+
+                    <!-- 職稱 (必填) -->
+                    <div>
+                        <label for="title" class="block text-sm font-medium text-gray-700 required-label">職稱</label>
+                        <select name="title" id="title" required 
+                                class="mt-1 block w-full px-3 py-2 border border-gray-300 bg-white rounded-md shadow-sm focus:ring-primary focus:border-primary">
+                            <option value="">-- 請選擇您的職稱 --</option>
+                            <option value="醫師">醫師</option>
+                            <option value="護理師">護理師</option>
+                            <option value="醫事人員">醫事人員</option>
+                            <option value="行政人員">行政人員</option>
+                            <option value="其他">其他</option>
+                        </select>
+                    </div>
+
+                    <!-- 是否需要茶水點心？ -->
+                    <div class="pt-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">是否需要茶水點心？</label>
+                        <div class="flex space-x-6">
+                            <label class="inline-flex items-center">
+                                <!-- 確保 radio input 有 name 屬性 -->
+                                <input type="radio" name="needs_refreshment" value="是" class="form-radio h-4 w-4 text-primary" checked>
+                                <span class="ml-2 text-gray-700">是</span>
+                            </label>
+                            <label class="inline-flex items-center">
+                                <input type="radio" name="needs_refreshment" value="否" class="form-radio h-4 w-4 text-primary">
+                                <span class="ml-2 text-gray-700">否</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 會前提問 (多行文字輸入框) -->
+                    <div>
+                        <label for="pre_question" class="block text-sm font-medium text-gray-700">會前提問 (選填)</label>
+                        <textarea name="pre_question" id="pre_question" rows="4" 
+                                  class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-primary focus:border-primary"
+                                  placeholder="您目前在行政工作上遇到的困難？或最想了解關於「敏捷」的哪個部分？"></textarea>
+                    </div>
+
+                    <!-- 確認報名按鈕 -->
+                    <div class="pt-6">
+                        <button type="submit" id="submit-button"
+                                class="btn-primary w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-md text-lg font-semibold text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary hover:shadow-lg">
+                            <span id="button-content" class="flex items-center">
+                                <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                確認報名
+                            </span>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+        </main>
+
+        <!-- 頁尾 -->
+        <footer class="mt-8 text-center text-sm text-gray-500 space-y-2 fade-in-section opacity-0 translate-y-4 transition-all duration-700 ease-out delay-300">
+            <p>
+                主辦單位：教學部 
+                <span class="mx-2 text-gray-400">|</span> 
+                聯絡人：盧英云 (分機57425) 
+            </p>
+            <p class="text-xs text-gray-400 p-2 bg-white rounded-lg inline-block">
+                本報名資料僅供本次研討會聯繫與餐點統計使用。
+            </p>
+        </footer>
+    </div>
+
+    <!-- 報名成功彈窗 (Success Modal) -->
+    <div id="success-modal" 
+         class="fixed inset-0 bg-gray-900 bg-opacity-60 hidden items-center justify-center z-[999] modal-overlay opacity-0"
+         onclick="closeModal()">
+        
+        <div id="modal-content" 
+             class="bg-white p-8 rounded-xl shadow-2xl max-w-sm w-11/12 sm:w-full text-center modal-content transform scale-95 opacity-0"
+             onclick="event.stopPropagation()">
+            
+            <!-- 成功圖示 (綠色勾勾) -->
+            <svg class="mx-auto h-16 w-16 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+
+            <h3 class="mt-4 text-2xl font-bold text-gray-800">報名成功！</h3>
+            <p class="mt-2 text-gray-600">
+                您已成功報名研討會。活動前我們將會透過電子郵件發送通知。
+            </p>
+            <p class="mt-1 text-sm text-gray-500 font-light">
+                感謝您的參與！
+            </p>
+
+            <button type="button" onclick="closeModal()" 
+                    class="mt-6 btn-primary w-full py-2 px-4 rounded-lg text-white font-semibold shadow-md">
+                關閉
+            </button>
+        </div>
+    </div>
+</body>
+</html>
